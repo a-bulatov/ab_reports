@@ -334,6 +334,7 @@ class PRM_sql(Parameters):
                 continue
             n, p = '', 0
             if qs.endswith("\\"):
+                qs = qs[:-1]
                 qs += f"@{x}"
                 continue
             while p < len(x) and not(x[p].isspace() or x[p] in "(:,)"):

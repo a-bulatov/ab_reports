@@ -1,6 +1,7 @@
 from jinja2 import nodes
 from jinja2.ext import Extension
 from yaml import safe_load
+from json5 import loads
 from .params import Parameters
 from abc import abstractmethod
 
@@ -8,7 +9,11 @@ from abc import abstractmethod
 class Report:
 
     def __init__(self, params, **kwargs):
-        params = safe_load(params)
+        params = params.strip()
+        if len(params) > 0 and params[0] == "{":
+            params = loads(params)
+        else:
+            params = safe_load(params)
         if "params" in params:
             if "root" in kwargs:
                 del kwargs["root"]
