@@ -1,0 +1,66 @@
+from jinja2 import nodes
+from jinja2.ext import Extension
+from yaml import safe_load
+from .params import Parameters
+from abc import abstractmethod
+
+
+class Report:
+
+    def __init__(self, params, **kwargs):
+        params = safe_load(params)
+        if "params" in params:
+            if "root" in kwargs:
+                del kwargs["root"]
+            defs = params.pop("params")
+            params.update(kwargs)
+            self._params = Parameters.create(defs, **params)
+        else:
+            self._params = None
+        self._ext = params
+
+    def schema(self, params=None, page=None):
+        if self._params is None:
+            return {}
+        return self._params.recalc(params, page)
+
+    def render(self, *args, **kwargs):
+        if self._params is not None:
+            if len(kwargs) > 0:
+                self._params.value = kwargs
+            elif len(args) > 0:
+                self._params.value = args
+            kwargs = self._params.jinja_value
+        return self._render(**kwargs)
+
+    @abstractmethod
+    def render_to_file(self,file_name, /, *args, **kwargs):
+        ...
+
+    @abstractmethod
+    def _render(self, **kwargs):
+        ...
+
+
+class ParamsExtension(Extension):
+    tags = {"params"}
+
+    def parse(self, parser):
+        lineno = next(parser.stream).lineno       # тег 'params'
+        parser.stream.expect("block_end")         # %} открывающего тега
+
+        chunks = []
+        while True:
+            tok = next(parser.stream)
+            if tok.type == "eof":
+                parser.fail("expected '{% endparams %}'")
+            if tok.type == "block_begin" and \
+                    parser.stream.current.test("name:endparams"):
+                next(parser.stream)               # съедаем 'endparams',
+                break                             # но не его '%}'!
+            chunks.append(tok.value)
+
+        content = "".join(chunks).strip("\n")
+        parser.environment.globals.setdefault("_params", []).append(content)
+
+        return nodes.Output([], lineno=lineno).set_lineno(lineno)
