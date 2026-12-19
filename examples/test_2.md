@@ -18,4 +18,5 @@ params:
       type: sql
       mode: ONE
       query: select version()
+suffix: pdf
 {% endparams %}

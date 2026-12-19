@@ -1,0 +1,22 @@
+- code: RPT_IS_ABSTRACT
+  class: TypeError
+  msg: "{cls} это абстрактный класс"
+- code: RPT_NOT_ELIPSIS_OR_FUNC
+  class: ValueError
+  msg: Нельзя передавать в значение ... или функцию
+- code: RPT_BAD_VALUE
+  class: ValueError
+  msg: Недопустимое значение {v}
+- code: RPT_EXTRA_ATTRS
+  class: ValueError
+  msg: Обнаружены лишние атрибуты {props}
+- code: RPT_ROOT_NOT_EXISTS
+  class: ValueError
+- code: RPT_SEARCH_IN_SCALAR
+  class: AttributeError
+  msg: Поиск внутри скалярных значений невозможен
+- code: RPT_ATTR_STRUCT
+  msg: В параметре {param} должен присутствовать атрибут {attr}
+- code: RPT_NOT_NUMERIC
+  class: ValueError
+  msg: "{var} не является числом"

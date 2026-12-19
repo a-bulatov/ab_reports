@@ -1,12 +1,7 @@
 from enum import Enum
 from collections import OrderedDict
 from abc import abstractmethod
-from concurrent.futures import ThreadPoolExecutor
-import asyncio
-from ab_engine.db import sql, DB, ONE, JSON, TUPLE
-from ab_engine.db.driver import reencode
-from datetime import datetime
-from json import dumps
+from ab_engine import error
 
 
 class basePropertyes(Enum):
@@ -70,23 +65,6 @@ wizardProp = Enum(
     ]
 )
 
-
-sqlProp = Enum(
-    "sqldProp",
-    [(m.name, m.value) for m in basePropertyes] + [
-        ("QUERY", "s:query"), # запрос
-        ("MODE", "s:mode") # режим
-    ]
-)
-
-
-class sqlMode(Enum):
-    TABLE = "table" # обычный запрос возвращающий список словарей, где каждый словарь это одна запись из БД и ключ это имя поля, а значение # значение поля
-    ONE   = "one" # в качестве значения вернется первое поле первой строки ответа на запрос
-    JSON  = "json" # первое поле первой строки ответа на запрос разоброано в json
-    ENUM  = "enum" # будет составлен список из значений первого столбца результирующей таблицы, при этом дубли не войдути в список.
-    KEYVAL= "keyval" # из первого поля результирующей таблицы будет взят ключ, из второго # значение
-
 stringProp = Enum(
     "stringPropertyes",
     [(m.name, m.value) for m in basePropertyes] + [
@@ -114,7 +92,7 @@ class Parameters:
 
     def __init__(self, root=None, **kwargs):
         if type(self) is Parameters:
-            raise TypeError("Parameters это абстрактный класс")
+            raise error("RPT_IS_ABSTRACT", cls="Parameters")
         self._root = root
         self._defs = {"default": ...}
         self._value = ...
@@ -147,7 +125,7 @@ class Parameters:
     @value.setter
     def value(self, x):
         if x is ... or callable(x):
-            raise ValueError("Нельзя передавать в значение ... или функцию")
+            raise error("RPT_NOT_ELIPSIS_OR_FUNC")
         if isinstance(self._value, dict):
             for n in x:
                 if callable(self._value[n]._value):
@@ -177,21 +155,21 @@ class Parameters:
                     v = float(v)
                 elif p[0] == "a":
                     if not isinstance(v, list):
-                        raise Exception("")
+                        raise error("RPT_BAD_VALUE", v=v)
                 elif p[0] == "d":
                     if not isinstance(v, dict):
-                        raise Exception("")
+                        raise error("RPT_BAD_VALUE", v=v)
                 elif p[0] == "d|a":
                     if not isinstance(v, dict):
-                        raise Exception("")
+                        raise error("RPT_BAD_VALUE", v=v)
                 elif p[0] == "b":
                     v = str(v).upper()
                     v = v[0] in "TYД1"
             except Exception as e:
-                raise ValueError(f"Value error on {v}")
+                raise error("RPT_BAD_VALUE", v=v)
             self._defs[p[1]] = v
         if len(props) > 0:
-            raise ValueError(f"Обнаружены лишние атрибуты: {props}")
+            raise error("RPT_EXTRA_ATTRS", props=props)
 
     @property
     def definition(self):
@@ -209,7 +187,7 @@ class Parameters:
 
     def _find_undef(self, name=None):
         if self._root is None:
-            raise Exception("Корневой параметр не определен")
+            raise error("RPT_ROOT_NOT_EXISTS")
         if name is None:
             for x in self._undef:
                 self._find_undef(x)
@@ -240,11 +218,15 @@ class Parameters:
         return self.value
 
 
+class HiddenParam(Parameters):
+    ...
+
+
 class Scalar(Parameters):
 
     def __init__(self, root=None, **kwargs):
         if type(self) is Parameters:
-            raise TypeError("Scalar это абстрактный класс")
+            raise error("RPT_IS_ABSTRACT", cls="Scalar")
         super().__init__(root, **kwargs)
 
     @property
@@ -255,7 +237,7 @@ class Scalar(Parameters):
         return ret
 
     def _find_ref(self, path):
-        raise AttributeError("Поиск внутри скалярных значений невозможен")
+        raise  error("RPT_SEARCH_IN_SCALAR")
 
 
 class PRM_string(Scalar):
@@ -285,123 +267,6 @@ class PRM_boolean(Scalar):
         super().__init__(root, **kwargs)
         self._parse_props(definition, basePropertyes)
 
-class PRM_sql(Parameters):
-
-    def __init__(self, definition:dict, root=None, **kwargs):
-        super().__init__(root, **kwargs)
-        self._parse_props(definition, sqlProp)
-        self._conn = kwargs.get("connection", "")
-        if "mode" in self._defs:
-            self._mode = sqlMode[self._defs.pop("mode").upper()]
-        else:
-            self._mode = sqlMode.TABLE
-
-    @staticmethod
-    def var_to_sql(var, str_after=" "):
-        if var is None:
-            return " NULL"
-        elif isinstance(var, (int, float, bool)):
-            return f" {var}"
-        elif isinstance(var, str):
-            var = var.replace("'", "''")
-            return reencode(var)
-        elif isinstance(var, (list, tuple)):
-            if str_after[:6].lower() == '::json' or str_after[0] != ':':
-                var = dumps(var, ensure_ascii=False).replace("'", "''")
-                return reencode(var)
-            else:
-                var = ','.join(['NULL' if x is None else in_arr_str(x) for x in var])
-                var = var.replace("'", "''")
-                return reencode(f"{{{var}}}")
-        elif isinstance(var, set):
-            var = ','.join('NULL' if x is None else in_arr_str(x) for x in var)
-            return reencode(f"{{{var}}}")
-        elif isinstance(var, dict):
-            var = dumps(var, ensure_ascii=False).replace("'", "''")
-            return reencode(var)
-        elif hasattr(datetime, var.__class__.__name__) or isinstance(var, UUID):
-            return f" '{var}'"
-        else:
-            return f" {var}"
-
-    def _parsed_query(self):
-        """подставляет параметры в текст запроса"""
-        query = self._defs["query"]
-        qs = None
-        for x in query.split("@"):
-            if qs is None:
-                qs = x
-                continue
-            n, p = '', 0
-            if qs.endswith("\\"):
-                qs = qs[:-1]
-                qs += f"@{x}"
-                continue
-            while p < len(x) and not(x[p].isspace() or x[p] in "(:,)"):
-                n += x[p]
-                p += 1
-            n = self._root._find_ref(n)
-            x = x[p:]
-            qs += f"{self.var_to_sql(n, x)}{x}"
-        return qs if qs else query
-
-    async def _run(self, qry):
-        try:
-            db = DB(self._conn)
-            ret = None
-            if self._mode == sqlMode.ONE:
-                ret = await sql(qry, ONE, db)
-            elif self._mode == sqlMode.TABLE:
-                ret = await sql(qry, db)
-            elif self._mode == sqlMode.JSON:
-                ret = await sql(qry, JSON, db)
-            elif self._mode == sqlMode.ENUM:
-                ret = await sql(qry, TUPLE, db)
-                ret = [x[0] for x in ret]
-            elif self._mode == sqlMode.KEYVAL:
-                ret = await sql(qry, TUPLE, db)
-                if not ret:
-                    ret = {}
-                elif len(ret[0]) < 2:
-                    ret = {}
-                elif len(ret[0]) == 2:
-                    ret = {x[0]:x[1] for x in ret}
-                else:
-                    kv = {}
-                    for x in ret:
-                        if x[1] is None:
-                            kv[x[0]] = None
-                            continue
-                        t = str(x[2]).upper()
-                        if t[0] == "I":
-                            kv[x[0]] = int(x[1])
-                        elif t[0] == "F":
-                            kv[x[0]] = float(x[1])
-                        elif t[0] == "B":
-                            kv[x[0]] = str(x[1]+".").strip().upper() in "1TДY"
-                        else:
-                            kv[x[0]] = str(x[1])
-                    ret = kv
-            self._value = ret
-        except Exception as e:
-            self._value = e
-
-    @property
-    def value(self):
-        if self._value is ...:
-            qry = self._parsed_query()
-            with ThreadPoolExecutor(max_workers=1) as executor:
-                executor.submit(asyncio.run, self._run(qry))
-        if isinstance(self._value, Exception):
-            e = self._value
-            self._value = ...
-            raise e
-        return self._value
-
-    @value.setter
-    def value(self, val):
-        ...
-
 
 class PRM_object(Parameters):
 
@@ -411,7 +276,7 @@ class PRM_object(Parameters):
         super().__init__(root)
         self._parse_props(definition, objectProp)
         if "properties" not in self._defs:
-            raise Exception("В параметре objects должен присутствовать атрибут properties")
+            raise error("RPT_ATTR_STRUCT", param="objects", attr="properties")
         childs = self._defs["properties"]
         if "required" in self._defs:
             for x in self._defs["required"]:
@@ -430,7 +295,7 @@ class PRM_object(Parameters):
     def value(self):
         v = {}
         for x in self._value:
-            if isinstance(self._value[x], PRM_sql):
+            if isinstance(self._value[x], HiddenParam):
                 continue
             v[x] = self._value[x].value
         return v

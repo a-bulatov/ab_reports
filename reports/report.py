@@ -1,3 +1,5 @@
+from xml.sax.handler import property_interning_dict
+
 from jinja2 import nodes
 from jinja2.ext import Extension
 from yaml import safe_load
@@ -22,7 +24,15 @@ class Report:
             self._params = Parameters.create(defs, **params)
         else:
             self._params = None
+        if "suffix" not in params:
+            params["suffix"] = params.get("file_suffix")
+        if str(params.get("suffix"," ")).startswith("."):
+            params["suffix"] = params["suffix"][1:]
         self._ext = params
+
+    @property
+    def suffix(self):
+        return self._ext.get("suffix")
 
     def schema(self, params=None, page=None):
         if self._params is None:

@@ -1,11 +1,18 @@
 from pathlib import Path
 from .report import Report
 from .plain import PlainReport
-#from tempfile import TemporaryDirectory
+from .sql_param import PRM_sql
+from ab_engine import load_errors
 
+__all__ = [
+    "report"
+]
+
+load_errors(Path(__file__).parent / "error.yaml")
 
 def report(pattern:str|Path, **kwargs)->Report:
     pattern = Path(pattern)
+    kwargs["file_suffix"] = pattern.suffix
     match pattern.suffix.upper():
         case ".DOCX":
             ...
