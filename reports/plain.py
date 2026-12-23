@@ -11,7 +11,7 @@ class PlainReport(Report):
         self._ptrn = pattern
         x = Environment(extensions=[ParamsExtension])
         x = x.from_string(pattern)
-        super().__init__(x.environment.globals['_params'][0], **kwargs)
+        super().__init__(x.environment, **kwargs)
 
     def render_to_file(self, file_name, /, *args, **kwargs):
         x = self.render(*args, **kwargs)

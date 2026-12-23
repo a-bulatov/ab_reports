@@ -26,18 +26,6 @@ objectProp = Enum(
 )
 
 
-arrayProp = Enum(
-    "arrayProp",
-    [(m.name, m.value) for m in basePropertyes] + [
-        ("ITEMS", "d:items"), # cхема для элементов массива. если задана, то такие элементы можно добавлять в массив
-        ("PREFIXITEMS", "a:prefixItems"), # массив схем для элементов на конкретных позициях.
-        ("MINITEMS", "i:minItems"), # минимальная длина массива
-        ("MAXITEMS", "i:maxItems"), # максимальная длина массива.
-        ("UNIQUEITEMS", "b:uniqueItems") # требование уникальности всех элементов (true/false).
-    ]
-)
-
-
 numberProp = Enum(
     "numberProp",
     [(m.name, m.value) for m in basePropertyes] + [
@@ -58,13 +46,6 @@ integerProp = Enum(
 )
 
 
-wizardProp = Enum(
-    "wizardProp",
-    [(m.name, m.value) for m in basePropertyes] + [
-        ("POAGES", "a:pages") # массив страниц визарда
-    ]
-)
-
 stringProp = Enum(
     "stringPropertyes",
     [(m.name, m.value) for m in basePropertyes] + [
@@ -78,17 +59,42 @@ stringProp = Enum(
 )
 
 
+TYPES={
+    "O":"object",
+    "A":"array",
+    "S":"string",
+    "F":"number",
+    "I":"integer",
+    "B":"boolean"
+}
+
+
+def attr_type(typ):
+    if typ is None:
+        raise error("RPT_ATTR_STRUCT", attr="type")
+    if typ in ("wizard", "sql"):
+        return typ
+    if x:=TYPES.get(typ):
+        return x
+    if typ not in TYPES.values():
+        raise error("RPT_BAD_TYPE", tp = typ)
+    return typ
+
+
 class Parameters:
 
     @classmethod
     def create(cls, definition:dict, root=None, **kwargs)->Parameters:
-        t =  f"PRM_{definition['type']}"
+        if not isinstance(definition, dict):
+            raise error("RPT_BAD_DEF", val = definition)
+        t =  f"PRM_{attr_type(definition.get('type'))}"
         for x in cls.__subclasses__():
             if x.__name__ == t:
                 return x(definition, root=root, **kwargs)
             for s in x.__subclasses__():
                 if s.__name__ == t:
                     return s(definition, root=root, **kwargs)
+        raise error("RPT_BAD_TYPE", tp=t[4:])
 
     def __init__(self, root=None, **kwargs):
         if type(self) is Parameters:
@@ -187,7 +193,7 @@ class Parameters:
 
     def _find_undef(self, name=None):
         if self._root is None:
-            raise error("RPT_ROOT_NOT_EXISTS")
+            raise error("RPT_ATTR_NOT_EXISTS", attr="корневой")
         if name is None:
             for x in self._undef:
                 self._find_undef(x)
@@ -213,6 +219,8 @@ class Parameters:
     def jinja_value(self):
         """
         значение для передачи в отчет jinja2
+        возвращает итераторы для списков
+        скаляры возвращает как есть
         :return:
         """
         return self.value
@@ -318,7 +326,7 @@ class PRM_object(Parameters):
         props = OrderedDict()
         req = []
         for x in self._value:
-            if isinstance(self._value[x], PRM_sql):
+            if isinstance(self._value[x], HiddenParam):
                 continue
             d = self._value[x]._defs
             if "required" in d:
@@ -338,4 +346,6 @@ class PRM_object(Parameters):
         if len(path) == 1:
             return x.value
         return x._find_ref(path[1])
+
+
 

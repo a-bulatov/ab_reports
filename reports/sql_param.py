@@ -1,7 +1,7 @@
 from .params import HiddenParam
 from concurrent.futures import ThreadPoolExecutor
 import asyncio
-from ab_engine.db import sql, DB, ONE, JSON, TUPLE, PAGE
+from ab_engine.db import sql, DB, ROW, JSON, TUPLE, PAGE
 from ab_engine.db.driver import reencode, in_arr_str
 from ab_engine import error
 from datetime import datetime
@@ -19,9 +19,10 @@ class sqlProp(Enum):
 
 class sqlMode(Enum):
     TABLE = "table" # обычный запрос возвращающий список словарей, где каждый словарь это одна запись из БД и ключ это имя поля, а значение # значение поля
-    ONE   = "one" # в качестве значения вернется первое поле первой строки ответа на запрос
-    JSON  = "json" # первое поле первой строки ответа на запрос разоброано в json
-    ENUM  = "enum" # будет составлен список из значений первого столбца результирующей таблицы, при этом дубли не войдути в список.
+    ONE   = "one"   # в качестве значения вернется первое поле первой строки ответа на запрос
+    ROW   = "row"   #  первая строка результата вернется как словарь
+    JSON  = "json"  # первое поле первой строки ответа на запрос разоброано в json
+    ENUM  = "enum"  # будет составлен список из значений первого столбца результирующей таблицы, при этом дубли не войдути в список.
     KEYVAL= "keyval" # из первого поля результирующей таблицы будет взят ключ, из второго # значение
 
 
@@ -39,7 +40,7 @@ class SQLIterator:
             executor.submit(asyncio.run, self.read_buf())
         return self
 
-    def __next__(self) -> int:
+    def __next__(self) -> dict:
         if len(self._buf) <= self._buf_ptr:
             raise StopIteration
         self._sql._value = self._buf[self._buf_ptr]
@@ -62,6 +63,7 @@ class PRM_sql(HiddenParam):
         self._parse_props(definition, sqlProp)
         self._conn = kwargs.get("connection", "")
         self._iter_sise = kwargs.get("iterator_page_size", 1000)
+        self._name = None
         if "mode" in self._defs:
             self._mode = sqlMode[self._defs.pop("mode").upper()]
         else:
@@ -129,7 +131,14 @@ class PRM_sql(HiddenParam):
             db = DB(self._conn)
             ret = None
             if self._mode == sqlMode.ONE:
-                ret = await sql(qry, ONE, db)
+                ret = await sql(qry, ROW, db)
+                if isinstance(ret, dict):
+                    self._name = tuple(ret.keys())[0]
+                    ret = ret[self._name]
+                else:
+                    ret = None
+            elif self._mode == sqlMode.ROW:
+                ret = await sql(qry, ROW, db)
             elif self._mode == sqlMode.TABLE:
                 ret = await sql(qry, db)
             elif self._mode == sqlMode.JSON:
@@ -202,4 +211,7 @@ class PRM_sql(HiddenParam):
         """
         if self._mode == sqlMode.TABLE:
             return SQLIterator(self)
-        return self.value
+        x = self.value
+        if (self._root is None)and(self._mode == sqlMode.ONE):
+            return {self._name : self._value}
+        return x

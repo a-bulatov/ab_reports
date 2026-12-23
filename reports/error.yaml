@@ -1,3 +1,7 @@
+- code: RPT_BAD_DEF
+  msg: Параметры отчета должны быть описаны как словарь {val}
+- code: RPT_NO_PARAMS
+  msg: В шаблоне не найдена секция params
 - code: RPT_IS_ABSTRACT
   class: TypeError
   msg: "{cls} это абстрактный класс"
@@ -10,8 +14,9 @@
 - code: RPT_EXTRA_ATTRS
   class: ValueError
   msg: Обнаружены лишние атрибуты {props}
-- code: RPT_ROOT_NOT_EXISTS
+- code: RPT_ATTR_NOT_EXISTS
   class: ValueError
+  msg: Обязательный {attr} элемент  не задан
 - code: RPT_SEARCH_IN_SCALAR
   class: AttributeError
   msg: Поиск внутри скалярных значений невозможен
@@ -20,3 +25,11 @@
 - code: RPT_NOT_NUMERIC
   class: ValueError
   msg: "{var} не является числом"
+- code: RPT_BAD_TYPE
+  class: ValueError
+  msg: Неизвестный тип данных {tp}
+- code: RPT_SIBLING_TYPE
+  class: ValueError
+  msg: Тип атрибута {attr} не совпадает с ранее заданным
+- code: RPT_NOT_FOUND
+  msg: Параметр {param} не найден

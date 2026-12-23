@@ -1,16 +1,21 @@
 from xml.sax.handler import property_interning_dict
 
-from jinja2 import nodes
+from jinja2 import nodes, Environment
 from jinja2.ext import Extension
 from yaml import safe_load
 from json5 import loads
 from .params import Parameters
 from abc import abstractmethod
+from ab_engine import error
 
 
 class Report:
 
-    def __init__(self, params, **kwargs):
+    def __init__(self, params:Environment, **kwargs):
+        try:
+            params = params.globals['_params'][0]
+        except:
+            raise error("RPT_NO_PARAMS")
         params = params.strip()
         if len(params) > 0 and params[0] == "{":
             params = loads(params)
@@ -75,7 +80,10 @@ class ParamsExtension(Extension):
                 break                             # но не его '%}'!
             chunks.append(tok.value)
 
-        content = "".join(chunks).strip("\n")
-        parser.environment.globals.setdefault("_params", []).append(content)
+        parser.environment.globals.setdefault("_params", []).append(self.content(chunks))
 
         return nodes.Output([], lineno=lineno).set_lineno(lineno)
+
+    @staticmethod
+    def content(chunks):
+        return "".join(chunks).strip("\n")
