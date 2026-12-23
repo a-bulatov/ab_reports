@@ -4,6 +4,7 @@ from pathlib import Path
 from jinja2 import ChainableUndefined, Undefined
 import openpyxl.cell.cell as cellmod
 from io import BytesIO
+from re import search, DOTALL
 
 
 class XlsxParamsExtension(ParamsExtension):
@@ -24,14 +25,6 @@ class XlsxParamsExtension(ParamsExtension):
         return "\n".join(ret)
 
 
-# 1. Undefined, который не роняет ни цепочки атрибутов, ни циклы
-class NoneUndefined(ChainableUndefined):
-    def __iter__(self):
-        return iter(())   # {% for x in items %} при отсутствии items — пустой цикл
-    def __len__(self):
-        return 0
-
-
 class XlsxReport(Report):
 
     def __init__(self, pattern, **kwargs):
@@ -41,7 +34,35 @@ class XlsxReport(Report):
         writer.jinja_env.add_extension(XlsxParamsExtension)
         writer.jinja_env.undefined = ChainableUndefined
 
-        # 2. Перехват записи значения в ячейку: Undefined -> None
+        # В отличие от docxtpl, xltpl.render_sheet() изменяет состояние книги
+        # и может быть вызван только один раз, поэтому секцию params читаем
+        # напрямую из ячеек шаблона, а не «холостым» рендерингом.
+        writer.jinja_env.globals['_params'] = [self._read_params(writer)]
+
+        self._writer = writer
+        super().__init__(writer.jinja_env, **kwargs)
+
+    @staticmethod
+    def _read_params(writer):
+        """Извлекает текст между {% params %} и {% endparams %} из первой вкладки."""
+        result = ''
+        rdsheet = writer.sheet_resource_map.sheet_state_list[0].rdsheet
+        for rowx in range(1, rdsheet.max_row + 1):
+            for colx in range(1, rdsheet.max_column + 1):
+                cell = rdsheet._cells.get((rowx, colx))
+                if cell is None:
+                    continue
+                value = cell._value
+                if not isinstance(value, str) or '{%' not in value:
+                    continue
+                m = search(r'{%\s*params\s*%}(.*?){%\s*endparams\s*%}', value, DOTALL)
+                if m:
+                    result = m.group(1)
+        return result.strip()
+
+    @staticmethod
+    def _render_with_bind_patch(render):
+        """Перехват записи значения в ячейку: Undefined -> None."""
         _orig_bind = cellmod.Cell._bind_value
 
         def _bind_value_safe(self, value, *args, **kwargs):
@@ -49,15 +70,11 @@ class XlsxReport(Report):
                 value = None
             return _orig_bind(self, value, *args, **kwargs)
 
+        cellmod.Cell._bind_value = _bind_value_safe
         try:
-            cellmod.Cell._bind_value = _bind_value_safe
-            writer.render_sheet(payload={})
+            return render()
         finally:
-            #cellmod.Cell._bind_value = _orig_bind
-            ...
-
-        self._writer = writer
-        super().__init__(writer.jinja_env, **kwargs)
+            cellmod.Cell._bind_value = _orig_bind
 
     def render_to_file(self, file_name, /, *args, **kwargs):
         if self._params is not None:
@@ -66,15 +83,15 @@ class XlsxReport(Report):
             elif len(args) > 0:
                 self._params.value = args
             kwargs = self._params.jinja_value
-        self._writer.render_sheet(payload=kwargs)
+        self._render_with_bind_patch(
+            lambda: self._writer.render_sheet(payload=kwargs)
+        )
         self._writer.save(file_name)
 
     def _render(self, **kwargs):
-        self._writer.render_sheet(payload=kwargs)
+        self._render_with_bind_patch(
+            lambda: self._writer.render_sheet(payload=kwargs)
+        )
         buffer = BytesIO()
         self._writer.save(buffer)
         return buffer.getvalue()
-
-
-
-

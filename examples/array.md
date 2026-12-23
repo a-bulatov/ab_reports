@@ -26,4 +26,5 @@ params:
           value: B
         - key: 3
           value: C
+suffix: pdf
 {% endparams %}

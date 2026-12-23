@@ -81,9 +81,6 @@ class PRM_sql(HiddenParam):
         elif isinstance(var, (int, bool)):
             return f" {var}"
         elif isinstance(var, str):
-            if "\\" in var:
-                var = var.replace("\\", "\\\\")
-                return reencode("E'" + var + "'")
             var = var.replace("'", "''")
             return reencode(var)
         elif isinstance(var, (list, tuple)):

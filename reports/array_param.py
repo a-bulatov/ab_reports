@@ -1,5 +1,4 @@
-from getopt import error
-
+from ab_engine import error
 from .params import Parameters, basePropertyes
 from enum import Enum
 

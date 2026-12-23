@@ -1,5 +1,6 @@
 from reports import report
 from json import dumps
+from pathlib import Path
 
 
 def main(pattern, **kwargs):
@@ -13,7 +14,11 @@ def main(pattern, **kwargs):
 def to_file(pattern, **kwargs):
     x = report(pattern, connection="postgresql://postgres:postgres@localhost:5432/postgres")
     print(x.suffix)
-    x.render_to_file(f"output.{x.suffix}",**kwargs)
+    out = Path("./output")
+    out.mkdir(parents=True, exist_ok=True)
+    pattern = Path(pattern).stem
+    out = out / f"{pattern}.{x.suffix}"
+    x.render_to_file(out, **kwargs)
     print("Ok!")
 
 def arr_test():
@@ -36,6 +41,6 @@ def arr_test():
 if __name__ == '__main__':
     #main("./examples/test_2.md", name="Ваня", lastname="Пупкин")
     #main("./examples/wizard.md", p1="aaa", p2="bbb", p3="ccc")
-    #main("./examples/array.md")
-    to_file("./examples/test.docx")
-    to_file("./examples/test.xlsx")
+    to_file("./examples/array.md")
+    #to_file("./examples/test.docx")
+    #to_file("./examples/test.xlsx")
