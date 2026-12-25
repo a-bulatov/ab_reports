@@ -1,6 +1,11 @@
 [project]
-name = "params"
+name = "ab_reports"
+description = "Report generator"
 version = "0.1.0"
+description = "Library for generfate reports on pdf, docx, xlsx? md ..."
+authors = [{name = "Andrew Bulatov", email = "BulatovAndrew@gmail.com"}]
+license = "MIT"
+readme = "readme.md"
 requires-python = ">=3.14"
 dependencies = [
     "xltpl>=0.21",
@@ -11,9 +16,11 @@ dependencies = [
     "markdown>=3.4,<4",
     "fonttools>=4.34"
 ]
+[project.urls]
+Repository = "https://github.com/a-bulatov/ab_engine"
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+[tool.setuptools.package-data]
+ab_engine = ["*.yaml"]
 
-[dependency-groups]
-dev = ["pytest"]
-
-[tool.pytest.ini_options]
-testpaths = ["tests"]

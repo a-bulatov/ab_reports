@@ -71,6 +71,9 @@ def build(source: str, max_width: float, fonts) -> Diagram:
     if kind == "er":
         from . import erdiagram
         return erdiagram.layout(erdiagram.parse(lines), max_width, fonts)
+    if kind == "xychart":
+        from . import xychart
+        return xychart.layout(xychart.parse(lines), max_width, fonts)
     raise ValueError("Unsupported mermaid diagram type")
 
 
@@ -94,6 +97,8 @@ def _detect(lines: list[str]) -> str:
             return "gantt"
         if low.startswith("erdiagram"):
             return "er"
+        if low.startswith("xychart"):
+            return "xychart"
     raise ValueError("Unknown diagram type")
 
 

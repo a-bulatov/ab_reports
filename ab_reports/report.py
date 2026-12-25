@@ -1,12 +1,10 @@
-from xml.sax.handler import property_interning_dict
-
 from jinja2 import nodes, Environment
 from jinja2.ext import Extension
 from yaml import safe_load
 from json5 import loads
 from .params import Parameters
 from abc import abstractmethod
-from ab_engine import error
+from ab_engine import error, Config
 
 
 class Report:
@@ -60,6 +58,15 @@ class Report:
     @abstractmethod
     def _render(self, **kwargs):
         ...
+
+    @staticmethod
+    def log(*args):
+        if Config.initialized:
+            x = " ".join([str(x) for x in args])
+            Config().log(x,"debug")
+        else:
+            print(*args, flush=True)
+        return args[0]
 
 
 class ParamsExtension(Extension):

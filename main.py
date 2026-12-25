@@ -1,4 +1,4 @@
-from reports import report
+from ab_reports import report
 from json import dumps
 from pathlib import Path
 
@@ -41,6 +41,6 @@ def arr_test():
 if __name__ == '__main__':
     #main("./examples/test_2.md", name="Ваня", lastname="Пупкин")
     #main("./examples/wizard.md", p1="aaa", p2="bbb", p3="ccc")
-    to_file("./examples/array.md")
+    to_file("./examples/gr_sql.md")
     #to_file("./examples/test.docx")
     #to_file("./examples/test.xlsx")
