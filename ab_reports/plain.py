@@ -2,6 +2,7 @@ from .report import Report, ParamsExtension, Parameters
 from jinja2 import Environment
 from pathlib import Path
 from .md2pdf import convert_md
+from typing import BinaryIO
 
 class DotDict:
 
@@ -81,7 +82,8 @@ def chartdata(value, *args)->dict:
                     if t is not None:
                         v = f'{v} "{t}"'
             else:
-                v = f'"{str(v).replace('"',"''")}"'
+                v = str(v).replace('"',"''")
+                v = f'"{v}"'
             t = ret.get(x,"")
             ret[x] = v if t == "" else f"{t}, {v}"
             v = row[x]

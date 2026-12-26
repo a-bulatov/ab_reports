@@ -84,7 +84,7 @@ def attr_type(typ):
 class Parameters:
 
     @classmethod
-    def create(cls, definition:dict, root=None, **kwargs)->Parameters:
+    def create(cls, definition:dict, root=None, **kwargs):
         if not isinstance(definition, dict):
             raise error("RPT_BAD_DEF", val = definition)
         t =  f"PRM_{attr_type(definition.get('type'))}"

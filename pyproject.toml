@@ -1,26 +1,23 @@
 [project]
 name = "ab_reports"
-description = "Report generator"
 version = "0.1.0"
-description = "Library for generfate reports on pdf, docx, xlsx? md ..."
+description = "Library for generfate reports on pdf, docx, xlsx, md ..."
 authors = [{name = "Andrew Bulatov", email = "BulatovAndrew@gmail.com"}]
 license = "MIT"
 readme = "readme.md"
-requires-python = ">=3.14"
+requires-python = ">=3.10"
 dependencies = [
     "xltpl>=0.21",
     "docxtpl>=0.20",
-    "jinja2>=3.1",
-    "openpyxl>=3.1",
     "ab_engine>=0.3.2",
     "markdown>=3.4,<4",
     "fonttools>=4.34"
 ]
 [project.urls]
-Repository = "https://github.com/a-bulatov/ab_engine"
-[build-system]
-requires = ["setuptools>=61.0"]
-build-backend = "setuptools.build_meta"
+Repository = "https://github.com/a-bulatov/ab_reports"
+#[build-system]
+#requires = ["setuptools>=61.0"]
+#build-backend = "setuptools.build_meta"
 [tool.setuptools.package-data]
 ab_engine = ["*.yaml"]
 
