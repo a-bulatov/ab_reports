@@ -1,7 +1,8 @@
-"""XY charts (``xychart-beta`` / ``xychart``).
+"""Диаграммы XY (``xychart-beta`` / ``xychart``).
 
-Renders categorical bar and line charts with an optional title, a numeric
-y-axis with gridlines and ticks, and category labels on the x-axis.
+Отображает категориальные столбчатые и линейные диаграммы с необязательным
+заголовком, числовой осью Y с линиями сетки и делениями, а также подписями
+категорий на оси X.
 """
 from __future__ import annotations
 
@@ -28,7 +29,7 @@ _VALUE_RE = re.compile(r'^([-+]?\d*\.?\d+)\s*(?:"([^"]*)"|\'([^\']*)\')?\s*$')
 
 
 def _split_quoted(text: str, sep: str = ",") -> list[str]:
-    """Split on ``sep`` while ignoring separators inside quotes."""
+    """Разбивает по ``sep``, игнорируя разделители внутри кавычек."""
     parts = []
     cur = []
     quote = None
@@ -50,7 +51,7 @@ def _split_quoted(text: str, sep: str = ",") -> list[str]:
 
 
 def _parse_values(text: str) -> tuple[list[float], list[str]]:
-    """Parse a series body like ``10, 20 "label", 8`` into values and labels."""
+    """Разбирает тело серии вида ``10, 20 "label", 8`` на значения и подписи."""
     values: list[float] = []
     labels: list[str] = []
     for chunk in _split_quoted(text):
@@ -72,7 +73,7 @@ def parse(lines: list[str]) -> dict:
         "y_title": "",
         "y_min": None,
         "y_max": None,
-        "series": [],  # each: {"kind": "bar"|"line", "name": str, "values": [..]}
+        "series": [],  # каждый: {"kind": "bar"|"line", "name": str, "values": [..]}
     }
     for raw in lines:
         s = raw.strip()
@@ -112,7 +113,7 @@ def layout(model: dict, max_width: float, fonts) -> Diagram:
     if not categories or not series:
         return Diagram(0, 0, [])
 
-    # y range
+    # диапазон y
     y_min = model["y_min"]
     y_max = model["y_max"]
     if y_min is None or y_max is None:
@@ -144,13 +145,13 @@ def layout(model: dict, max_width: float, fonts) -> Diagram:
 
     ops = []
 
-    # title
+    # заголовок
     if model["title"]:
         lw = measure(fonts, model["title"], NODE_FONT)
         ops.append(("text", (W - lw) / 2, 3, model["title"], NODE_FONT, "sans",
                     "bold", "normal", TEXT_COLOR, "left"))
 
-    # legend
+    # легенда
     if has_names:
         lx = plot_x0
         for i, s in enumerate(series):
@@ -170,7 +171,7 @@ def layout(model: dict, max_width: float, fonts) -> Diagram:
     def y_of(v):
         return plot_y0 + plot_h - (v - y_min) / (y_max - y_min) * plot_h
 
-    # y-axis gridlines + labels
+    # линии сетки + подписи оси Y
     ticks = _nice_ticks(y_min, y_max)
     grid_color = (226, 226, 226)
     axis_color = (120, 120, 120)
@@ -182,34 +183,34 @@ def layout(model: dict, max_width: float, fonts) -> Diagram:
         ops.append(("text", plot_x0 - lw - 5, ty - 4, label, 8.0, "sans", "normal",
                     "normal", (110, 110, 110), "left"))
 
-    # axes
+    # оси
     ops.append(("line", plot_x0, plot_y0, plot_x0, plot_y0 + plot_h, axis_color, 0.8, None))
     ops.append(("line", plot_x0, plot_y0 + plot_h, plot_x0 + plot_w,
                 plot_y0 + plot_h, axis_color, 0.8, None))
 
-    # y-axis title (rotated is hard; draw horizontally above the axis)
+    # заголовок оси Y (повернуть сложно; рисуем горизонтально над осью)
     if model["y_title"]:
         ops.append(("text", 2, plot_y0 - 10, model["y_title"], 8.0, "sans", "normal",
                     "normal", (90, 90, 90), "left"))
 
-    # x-axis category labels
+    # подписи категорий оси X
     for i, cat in enumerate(categories):
         cx = plot_x0 + (i + 0.5) * slot_w
         lw = measure(fonts, cat, 8.0)
-        # skip labels if too crowded
+        # пропускаем подписи, если слишком тесно
         if lw > slot_w and n > 1 and i % 2 == 1:
             continue
         ops.append(("text", cx - lw / 2, plot_y0 + plot_h + 5, cat, 8.0, "sans",
                     "normal", "normal", (90, 90, 90), "left"))
 
-    # x-axis title
+    # заголовок оси X
     if model["x_title"]:
         lw = measure(fonts, model["x_title"], 8.0)
         ops.append(("text", plot_x0 + (plot_w - lw) / 2, H - 12,
                     model["x_title"], 8.0, "sans", "normal", "normal",
                     (90, 90, 90), "left"))
 
-    # series
+    # серии
     n_bars = sum(1 for s in series if s["kind"] == "bar")
     bar_w = slot_w * 0.62 / max(1, n_bars)
     bar_index = 0
@@ -233,7 +234,7 @@ def layout(model: dict, max_width: float, fonts) -> Diagram:
                 _emit_point_label(ops, fonts, bx + bar_w / 2, y_of(vals[i]),
                                   labels, i, color)
             bar_index += 1
-        else:  # line
+        else:  # линия
             pts = []
             for i in range(n):
                 if i >= len(vals):

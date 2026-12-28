@@ -1,4 +1,4 @@
-"""Gantt charts."""
+"""Диаграммы Ганта."""
 from __future__ import annotations
 
 import datetime as dt
@@ -72,7 +72,7 @@ def layout(model: dict, max_width: float, fonts) -> Diagram:
     if not tasks:
         return Diagram(0, 0, [])
 
-    # resolve dates
+    # вычисляем даты
     known = [t["start"] for _s, t in tasks if t["start"] is not None]
     if known:
         project_start = min(known)
@@ -100,13 +100,13 @@ def layout(model: dict, max_width: float, fonts) -> Diagram:
     def y_of(i):
         return title_h + header_h + i * row_h
 
-    # title
+    # заголовок
     if title:
         lw = measure(fonts, title, NODE_FONT)
         ops.append(("text", (max_width - lw) / 2, 2, title, NODE_FONT, "sans",
                     "bold", "normal", TEXT_COLOR, "left"))
 
-    # date ticks
+    # деления дат
     tick = _tick_interval(total_days)
     grid_y0 = title_h
     grid_y1 = y_of(len(resolved)) + row_h
@@ -120,7 +120,7 @@ def layout(model: dict, max_width: float, fonts) -> Diagram:
                     "normal", (110, 110, 110), "left"))
         d += tick
 
-    # rows
+    # строки
     colors = [(219, 229, 241), (223, 233, 220), (248, 233, 214)]
     ci = 0
     for i, (sec_title, label, start, dur) in enumerate(resolved):
@@ -130,7 +130,7 @@ def layout(model: dict, max_width: float, fonts) -> Diagram:
             ops.append(("text", 0, y_of(i), sec_title, EDGE_FONT, "sans", "bold",
                         "normal", TEXT_COLOR, "left"))
         else:
-            # task label in left column
+            # подпись задачи в левом столбце
             lw = measure(fonts, label, EDGE_FONT)
             ops.append(("text", label_w - lw, y_of(i) + 4, label, EDGE_FONT, "sans",
                         "normal", "normal", TEXT_COLOR, "left"))

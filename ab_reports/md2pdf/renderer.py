@@ -1,8 +1,8 @@
-"""Layout engine: renders the styled HTML tree into PDF pages.
+"""Движок компоновки: отображает стилизованное HTML-дерево в страницы PDF.
 
-Handles block flow (headings, paragraphs, lists, block quotes, code blocks,
-tables, horizontal rules) and inline flow (bold, italic, code, links, strikethrough),
-with word wrapping, page breaks, and CSS-driven styling.
+Обрабатывает блочный поток (заголовки, абзацы, списки, цитаты, блоки кода,
+таблицы, горизонтальные линии) и строчный поток (жирный, курсив, код, ссылки,
+зачёркивание), с переносом слов, разрывами страниц и стилизацией на основе CSS.
 """
 from __future__ import annotations
 
@@ -66,7 +66,7 @@ class Renderer:
         self._font_cache: dict = {}
         self._pdf_font_cache: dict = {}
 
-    # -- fonts ----------------------------------------------------------
+    # -- шрифты ---------------------------------------------------------
     def _font(self, run: Run) -> Font:
         key = (run.family, run.weight, run.style)
         f = self._font_cache.get(key)
@@ -86,7 +86,7 @@ class Renderer:
     def _token_width(self, text: str, run: Run) -> float:
         return run.font.width(text, run.size)
 
-    # -- paging ---------------------------------------------------------
+    # -- разбиение на страницы -----------------------------------------
     def _new_page(self) -> None:
         self.page = self.writer.new_page()
         self.y = self.top_limit
@@ -97,7 +97,7 @@ class Renderer:
         if self.y + height > self.bottom_limit and self.y > self.top_limit + 0.5:
             self._new_page()
 
-    # -- margins --------------------------------------------------------
+    # -- поля -----------------------------------------------------------
     def _apply_margin_top(self, st: dict) -> None:
         if self._at_page_top:
             self._at_page_top = False
@@ -109,7 +109,7 @@ class Renderer:
     def _apply_margin_bottom(self, st: dict) -> None:
         self._pending_bottom = st["margin"][2]
 
-    # -- entry point ----------------------------------------------------
+    # -- точка входа ----------------------------------------------------
     def render(self, root: Node) -> None:
         body = None
         for c in root.children:
@@ -125,7 +125,7 @@ class Renderer:
             elif isinstance(child, str) and child.strip():
                 self._render_text_block(child, body_style)
 
-    # -- block dispatch -------------------------------------------------
+    # -- диспетчеризация блоков ----------------------------------------
     def _render_block(self, node: Node, parent_style: dict) -> None:
         st = self.resolver.style_for(node, parent_style)
         tag = node.tag
@@ -150,7 +150,7 @@ class Renderer:
                 elif isinstance(child, str) and child.strip():
                     self._render_text_block(child, st)
 
-    # -- text blocks ----------------------------------------------------
+    # -- текстовые блоки -----------------------------------------------
     def _render_text_block(self, text: str, st: dict) -> None:
         runs = [self._make_run(text, st)]
         self._emit_lines(runs, st, self.left, self.content_width)
@@ -178,7 +178,7 @@ class Renderer:
             self._draw_line_at(line, st, base_x, baseline, avail)
             self.y += h
 
-    # -- inline collection ---------------------------------------------
+    # -- сбор строчных элементов --------------------------------------
     def _make_run(self, text: str, st: dict) -> Run:
         return Run(
             text=text,
@@ -214,7 +214,7 @@ class Renderer:
                 else:
                     self._collect_inline(child, st, runs)
 
-    # -- line wrapping --------------------------------------------------
+    # -- перенос строк -------------------------------------------------
     def _wrap(self, runs: list[Run], max_width: float) -> list[list]:
         tokens: list = []
         for run in runs:
@@ -284,7 +284,7 @@ class Renderer:
             a = max(a, run.font.ascender * run.size / run.font.units_per_em)
         return a
 
-    # -- line drawing ---------------------------------------------------
+    # -- отрисовка строк -----------------------------------------------
     def _draw_line_at(self, tokens: list, st: dict, base_x: float,
                       baseline: float, avail: float) -> None:
         total = sum(self._token_width(t, r) for t, r in tokens)
@@ -308,7 +308,7 @@ class Renderer:
                            underline="underline" in deco)
             x += self._token_width(text, run)
 
-    # -- lists ----------------------------------------------------------
+    # -- списки ---------------------------------------------------------
     def _block_list(self, node: Node, st: dict, x: float, depth: int) -> None:
         self._apply_margin_top(st)
         marker_type = st["list_style_type"]
@@ -326,20 +326,20 @@ class Renderer:
     def _render_li(self, li: Node, li_style: dict, x: float, content_x: float,
                    marker_type: str, index: int, depth: int) -> None:
         self.y += li_style["margin"][0]
-        # marker
+        # маркер
         marker = self._marker_text(marker_type, index)
         mfont = self.fonts.resolve("sans", "normal", "normal")
         msize = li_style["font_size"]
         if marker:
             mw = mfont.width(marker, msize)
             marker_x = content_x - 6.0 - mw
-            # baseline: align with first line
+            # базовая линия: выравнивание по первой строке
             first_ascent = li_style["font_size"] * (mfont.ascender / mfont.units_per_em)
-            # We draw the marker now; content rendering starts at self.y.
+            # Рисуем маркер сейчас; отрисовка содержимого начнётся с self.y.
             baseline = self.y + first_ascent
             self._draw_simple_text(marker_x, baseline, marker, mfont, msize,
                                    li_style["color"])
-        # content
+        # содержимое
         self._render_li_children(li, li_style, content_x, depth)
 
     def _render_li_children(self, li: Node, li_style: dict, content_x: float,
@@ -398,7 +398,7 @@ class Renderer:
         gids = pdf_font.encode(text)
         self.page.text(x, baseline, pdf_font, gids, size, color)
 
-    # -- block quote ----------------------------------------------------
+    # -- цитата ---------------------------------------------------------
     def _block_quote(self, node: Node, st: dict) -> None:
         self._apply_margin_top(st)
         pad_t, pad_r, pad_b, pad_l = st["padding"]
@@ -407,14 +407,14 @@ class Renderer:
         inner_x = self.left + pad_l + border_w
         inner_avail = self.content_width - pad_l - pad_r - border_w
         start_y = self.y + pad_t
-        # Render children blocks into the indented area.
+        # Отрисовываем дочерние блоки в области с отступом.
         for child in node.children:
             if isinstance(child, Node):
                 self._render_block(child, self.resolver.style_for(child, st))
             elif isinstance(child, str) and child.strip():
                 self._render_text_block(child, st)
         end_y = self.y + pad_b
-        # Draw background + left border after knowing the extent.
+        # Рисуем фон + левую рамку, зная границы.
         if st["background_color"] is not None:
             self.page.rect(self.left, start_y, self.content_width, end_y - start_y,
                            fill=st["background_color"])
@@ -432,7 +432,7 @@ class Renderer:
             return [1, 2]
         return None
 
-    # -- code block / mermaid ------------------------------------------
+    # -- блок кода / mermaid -------------------------------------------
     def _block_pre(self, node: Node, st: dict) -> None:
         self._apply_margin_top(st)
         code_text = node.text_content()
@@ -480,7 +480,7 @@ class Renderer:
                 ty += line_h
             self.y += total_h
         else:
-            # Render across pages: per-line background, no outer border.
+            # Отрисовка через страницы: фон построчно, без внешней рамки.
             self._ensure_space(line_h)
             x0 = self.left
             for line in lines:
@@ -539,7 +539,7 @@ class Renderer:
         diagram.draw(self, x, self.y, scale)
         self.y += height
 
-    # -- horizontal rule -----------------------------------------------
+    # -- горизонтальная линия ------------------------------------------
     def _block_hr(self, st: dict) -> None:
         self._apply_margin_top(st)
         border = st["border"][0]
@@ -551,7 +551,7 @@ class Renderer:
         self.y += 4.0
         self._apply_margin_bottom(st)
 
-    # -- table ----------------------------------------------------------
+    # -- таблица --------------------------------------------------------
     def _block_table(self, node: Node, st: dict) -> None:
         self._apply_margin_top(st)
         rows = self._table_rows(node)
@@ -694,26 +694,26 @@ class Renderer:
         table_top = row_tops[0]
         x_left = self.left
         x_right = self.left + sum(col_widths)
-        # vertical lines at every column boundary.
+        # вертикальные линии на каждой границе столбца.
         x = x_left
         for i in range(len(col_widths) + 1):
             self.page.line(x, table_top, x, table_bottom, stroke=bcolor,
                            line_width=bw, dash=dash)
             if i < len(col_widths):
                 x += col_widths[i]
-        # horizontal lines: top of every row plus the bottom edge.
+        # горизонтальные линии: верх каждой строки плюс нижняя кромка.
         for y in row_tops:
             self.page.line(x_left, y, x_right, y, stroke=bcolor,
                            line_width=bw, dash=dash)
         self.page.line(x_left, table_bottom, x_right, table_bottom, stroke=bcolor,
                        line_width=bw, dash=dash)
 
-    # -- mermaid text helper (used by mermaid.draw) --------------------
+    # -- вспомогательный метод текста mermaid (используется mermaid.draw) -
     def draw_mermaid_text(self, x: float, y: float, text: str, size: float,
                           family: str = "sans", weight: str = "normal",
                           style: str = "normal", color: tuple = (0, 0, 0),
                           align: str = "left", max_width: float = 0.0) -> float:
-        """Draw (possibly multi-line) text for diagram labels; y is the top."""
+        """Рисует (возможно, многострочный) текст для подписей диаграммы; y — верхняя граница."""
         font = self.fonts.resolve(family, weight, style)
         pdf_font = self.writer.register_font(font, family, weight, style)
         line_h = size * 1.2

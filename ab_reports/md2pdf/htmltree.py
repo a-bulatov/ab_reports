@@ -1,4 +1,4 @@
-"""Build a small element tree from an HTML fragment using the stdlib parser."""
+"""Строит небольшое дерево элементов из HTML-фрагмента с помощью парсера стандартной библиотеки."""
 from __future__ import annotations
 
 from html.parser import HTMLParser

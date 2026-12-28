@@ -1,9 +1,9 @@
-"""A focused CSS parser and cascade resolver.
+"""Компактный парсер CSS и механизм вычисления каскада.
 
-Supports the subset of CSS that matters for rendering Markdown: type / class /
-id / descendant selectors, the box model (margin, padding, border), text
-properties (color, font, decoration, alignment), and colors/lengths.  It is
-pure Python and has no external dependencies.
+Поддерживает подмножество CSS, необходимое для отображения Markdown: селекторы
+по типу / классу / id / потомкам, блочную модель (margin, padding, border),
+текстовые свойства (цвет, шрифт, оформление, выравнивание), а также цвета и
+длины. Написан на чистом Python без внешних зависимостей.
 """
 from __future__ import annotations
 
@@ -23,7 +23,7 @@ def load_default_css() -> str:
 
 
 # ---------------------------------------------------------------------------
-# Colors and lengths
+# Цвета и длины
 # ---------------------------------------------------------------------------
 
 NAMED_COLORS: dict[str, tuple[int, int, int]] = {
@@ -121,7 +121,7 @@ FONT_SIZE_KEYWORDS = {
 
 
 # ---------------------------------------------------------------------------
-# Selectors
+# Селекторы
 # ---------------------------------------------------------------------------
 
 @dataclass
@@ -146,7 +146,7 @@ class Compound:
 
 @dataclass
 class Rule:
-    selector: list[Compound]  # rightmost = the element itself
+    selector: list[Compound]  # самый правый — сам элемент
     declarations: list[tuple[str, str]]
     specificity: tuple[int, int, int]
     order: int
@@ -156,7 +156,7 @@ def _parse_compound(text: str) -> Compound:
     tag = None
     classes: set[str] = set()
     ident = None
-    # Scan tokens: #id, .class, tag
+    # Разбор токенов: #id, .class, tag
     parts = re.findall(r"#[\w-]+|\.[\w-]+|[\w-]+|\*", text)
     for p in parts:
         if p == "*":
@@ -202,7 +202,7 @@ def selector_matches(selector: list[Compound], node: Node) -> bool:
 
 
 # ---------------------------------------------------------------------------
-# Parser
+# Парсер
 # ---------------------------------------------------------------------------
 
 def _strip_comments(text: str) -> str:
@@ -222,7 +222,7 @@ def _strip_comments(text: str) -> str:
 
 
 def parse_css(text: str) -> tuple[list[Rule], dict]:
-    """Parse CSS into rules plus page info (@page)."""
+    """Разбирает CSS в правила плюс информацию о странице (@page)."""
     text = _strip_comments(text)
     rules: list[Rule] = []
     page: dict = {}
@@ -230,7 +230,7 @@ def parse_css(text: str) -> tuple[list[Rule], dict]:
     n = len(text)
     order = 0
     while i < n:
-        # skip whitespace
+        # пропустить пробельные символы
         while i < n and text[i].isspace():
             i += 1
         if i >= n:
@@ -246,7 +246,7 @@ def parse_css(text: str) -> tuple[list[Rule], dict]:
                 continue
             else:
                 break
-        # read selector up to '{'
+        # читать селектор до '{'
         j = text.find("{", i)
         if j == -1:
             break
@@ -297,7 +297,7 @@ def _parse_declarations(block: str) -> list[tuple[str, str]]:
 
 
 # ---------------------------------------------------------------------------
-# Style resolution
+# Вычисление стилей
 # ---------------------------------------------------------------------------
 
 _INHERITED = {
@@ -366,7 +366,7 @@ class StyleResolver:
         for k in _INHERITED:
             st[k] = parent[k]
 
-        # Resolve font-size first (em base = parent font size).
+        # Сначала вычисляем font-size (база em = размер шрифта родителя).
         base = parent["font_size"]
         font_size = parent["font_size"]
         for r in matched:
@@ -377,7 +377,7 @@ class StyleResolver:
                         font_size = fs
         st["font_size"] = font_size
 
-        # Now apply everything else (em base = element font size).
+        # Затем применяем всё остальное (база em = размер шрифта элемента).
         for r in matched:
             for prop, val in r.declarations:
                 self._apply(st, prop, val, font_size)
@@ -409,13 +409,13 @@ class StyleResolver:
         elif prop == "font-style":
             st["font_style"] = _style_key(val)
         elif prop == "font-size":
-            pass  # handled above
+            pass  # обработано выше
         elif prop == "line-height":
             v = val.strip().lower()
             if v == "normal":
                 st["line_height"] = 1.2
             elif re.match(r"^[+-]?\d*\.?\d+$", v):
-                # unitless number -> multiplier
+                # безразмерное число -> множитель
                 st["line_height"] = float(v)
             else:
                 lh = parse_length(val, em_base)
@@ -506,8 +506,8 @@ class StyleResolver:
         st["border"] = tuple(borders)
 
 
-# Minimal fallback (kept in sync with default_style.css) in case the file is
-# missing from the installation.
+# Минимальный запасной вариант (синхронизирован с default_style.css) на случай,
+# если файл отсутствует в установке.
 _FALLBACK_CSS = """
 body { font-family: sans-serif; font-size: 11pt; color: #222222; line-height: 1.35; }
 h1 { font-size: 24pt; margin: 18pt 0 12pt 0; font-weight: bold; }

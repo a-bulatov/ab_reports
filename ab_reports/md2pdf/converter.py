@@ -1,4 +1,4 @@
-"""High-level Markdown -> PDF conversion."""
+"""Высокоуровневая конвертация Markdown -> PDF."""
 from __future__ import annotations
 
 from pathlib import Path
@@ -24,7 +24,7 @@ def convert_md(md_text: str , pdf_path: str | Path | BinaryIO | None = None,
             css_path: str | Path | None = None,
             page_size: str = "a4", pdf_title:Optional[str]=None) -> Path:
 
-    # CSS: built-in stylesheet first, then optional overrides from a file.
+    # CSS: сначала встроенная таблица стилей, затем необязательные переопределения из файла.
     css_text = load_default_css()
     if css_path is not None:
         css_text += "\n" + Path(css_path).read_text(encoding="utf-8")
@@ -58,10 +58,10 @@ def convert_md(md_text: str , pdf_path: str | Path | BinaryIO | None = None,
 def convert(md_path: str | Path, pdf_path: str | Path | BinaryIO | None = None,
             css_path: str | Path | None = None,
             page_size: str = "a4", pdf_title:Optional[str]=None) -> Path:
-    """Convert a Markdown file to PDF.
+    """Конвертирует файл Markdown в PDF.
 
-    ``pdf_path`` defaults to the source path with a ``.pdf`` suffix.
-    ``css_path`` defaults to the built-in stylesheet.
+    ``pdf_path`` по умолчанию — путь к исходному файлу с расширением ``.pdf``.
+    ``css_path`` по умолчанию — встроенная таблица стилей.
     """
     md_path = Path(md_path)
     md_text = md_path.read_text(encoding="utf-8")
@@ -82,7 +82,7 @@ def _page_dimensions(size: str, page_info: dict) -> tuple[float, float]:
 def _page_margin(page_info: dict) -> tuple[float, float, float, float]:
     val = page_info.get("margin", "").strip()
     if not val:
-        return (56.7, 56.7, 56.7, 56.7)  # ~2 cm
+        return (56.7, 56.7, 56.7, 56.7)  # ~2 см
     parts = [parse_length(v, 16.0) for v in val.split()]
     parts = [p for p in parts if p is not None]
     if not parts:

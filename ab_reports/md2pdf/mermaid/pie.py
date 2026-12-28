@@ -1,4 +1,4 @@
-"""Pie charts."""
+"""Круговые диаграммы."""
 from __future__ import annotations
 
 import math
@@ -59,7 +59,7 @@ def layout(model: dict, max_width: float, fonts) -> Diagram:
             pts.append((cx + R * math.sin(a), cy - R * math.cos(a)))
         ops.append(("poly", pts, color, (255, 255, 255), 0.8, True))
 
-    # legend
+    # легенда
     legend_x = 2 * R + 40
     ly = title_h + 6
     max_lw = 0.0

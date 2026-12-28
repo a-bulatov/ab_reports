@@ -1,4 +1,4 @@
-"""Sequence diagrams."""
+"""Диаграммы последовательности."""
 from __future__ import annotations
 
 import re
@@ -86,7 +86,7 @@ def layout(model: dict, max_width: float, fonts) -> Diagram:
     box_h = 26.0
     ops = []
 
-    # participant boxes
+    # рамки участников
     for i, (pid, label) in enumerate(participants):
         x = xpos[i] + 4
         w = lane_w[i] - 8
@@ -151,12 +151,12 @@ def layout(model: dict, max_width: float, fonts) -> Diagram:
 
     H = y + 6.0
 
-    # lifelines (dashed) from box bottom to content bottom
+    # линии жизни (пунктир) от нижней части рамки до нижней части содержимого
     for i in range(len(participants)):
         cx = center[i]
         ops.append(("line", cx, box_h + 6, cx, H, (170, 170, 170), 0.7, [3, 3]))
 
-    # redraw participant boxes on top of lifelines
+    # перерисовываем рамки участников поверх линий жизни
     for i, (pid, label) in enumerate(participants):
         x = xpos[i] + 4
         w = lane_w[i] - 8

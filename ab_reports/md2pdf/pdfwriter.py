@@ -1,12 +1,12 @@
-"""A minimal, pure-Python PDF writer.
+"""Минимальный PDF-писатель на чистом Python.
 
-Produces PDF 1.4 documents with embedded TrueType fonts (as CIDFontType2 /
-Identity-H, so arbitrary Unicode such as Cyrillic is supported).  Everything is
-generated from scratch: no compiled extensions, no subprocesses, no network.
+Формирует документы PDF 1.4 со встроенными TrueType-шрифтами (как CIDFontType2 /
+Identity-H, поэтому поддерживается произвольный Unicode, включая кириллицу).
+Всё генерируется с нуля: без компилируемых расширений, без подпроцессов, без сети.
 
-Coordinate convention used by :class:`Page` and the renderer: the *top-left*
-origin, with ``y`` growing downwards.  ``Page`` converts to PDF's bottom-left
-origin internally.
+Соглашение о координатах, используемое :class:`Page` и рендерером: начало
+координат в *левом верхнем* углу, при этом ``y`` растёт вниз. ``Page`` внутри
+преобразует координаты в PDF-начало координат (левый нижний угол).
 """
 from __future__ import annotations
 
@@ -22,7 +22,7 @@ Color = Optional[tuple[int, int, int]]
 
 
 def _f(x: float) -> str:
-    """Compact float formatting for content streams."""
+    """Компактное форматирование чисел с плавающей точкой для потоков содержимого."""
     s = "%.3f" % x
     s = s.rstrip("0").rstrip(".")
     if s in ("", "-", "-0"):
@@ -31,11 +31,11 @@ def _f(x: float) -> str:
 
 
 def _pdf_string(s: str) -> str:
-    """Escape and wrap a literal PDF string."""
+    """Экранирует и оборачивает литеральную PDF-строку."""
     out = []
     for ch in s:
         b = ch.encode("utf-8")
-        # For robustness with PDF 1.4 viewers, keep it simple and safe.
+        # Для совместимости с просмотрщиками PDF 1.4 — просто и безопасно.
         if ch in "\\()":
             out.append("\\" + ch)
         elif ord(ch) < 32 or ord(ch) > 126:
@@ -46,12 +46,12 @@ def _pdf_string(s: str) -> str:
 
 
 class PDFFont:
-    """A registered, embeddable font with a PDF resource name."""
+    """Зарегистрированный встраиваемый шрифт с именем PDF-ресурса."""
 
     def __init__(self, font: Font, name: str) -> None:
         self.font = font
-        self.name = name  # e.g. "/F1"
-        self.used: dict[int, int] = {}  # glyph id -> width in glyph space
+        self.name = name  # например "/F1"
+        self.used: dict[int, int] = {}  # id глифа -> ширина в пространстве глифа
 
     def encode(self, text: str) -> list[int]:
         gids: list[int] = []
@@ -71,7 +71,7 @@ class PDFFont:
 
 @dataclass
 class Page:
-    """A single page: collects drawing commands and serializes them."""
+    """Одна страница: собирает команды отрисовки и сериализует их."""
 
     writer: "PDFWriter"
     width: float
@@ -81,7 +81,7 @@ class Page:
     def __post_init__(self) -> None:
         self._stream = bytearray()
 
-    # -- low-level state ------------------------------------------------
+    # -- низкоуровневое состояние --------------------------------------
     def set_fill(self, color: Color) -> None:
         if color is None:
             return
@@ -103,10 +103,10 @@ class Page:
         else:
             self._stream += b"[] 0 d\n"
 
-    # -- geometry -------------------------------------------------------
+    # -- геометрия ------------------------------------------------------
     def rect(self, x: float, y: float, w: float, h: float,
              fill: Color = None, stroke: Color = None, line_width: float = 0.6) -> None:
-        """Rectangle with top-left corner (x, y)."""
+        """Прямоугольник с левым верхним углом (x, y)."""
         self._stream += b"%s %s %s %s re\n" % (
             _f(x).encode(), _f(self.height - y - h).encode(),
             _f(w).encode(), _f(h).encode(),
@@ -118,8 +118,8 @@ class Page:
         r = min(r, w / 2, h / 2)
         x0, y0 = x, y
         x1, y1 = x + w, y + h
-        pt = self.height - y0   # top edge (PDF y)
-        pb = self.height - y1   # bottom edge (PDF y)
+        pt = self.height - y0   # верхняя кромка (y в PDF)
+        pb = self.height - y1   # нижняя кромка (y в PDF)
         k = 0.5522847498 * r
         s = self._stream
         s += b"%s %s m\n" % (_f(x0 + r).encode(), _f(pt).encode())
@@ -190,7 +190,7 @@ class Page:
 
     def ellipse(self, cx: float, cy: float, rx: float, ry: float,
                 fill: Color = None, stroke: Color = None, line_width: float = 0.6) -> None:
-        """Ellipse centered at (cx, cy) — y is top-left coordinate."""
+        """Эллипс с центром в (cx, cy) — y это координата левого верхнего угла."""
         cy_pdf = self.height - cy
         k = 0.5522847498
         self.set_line_width(line_width)
@@ -220,8 +220,9 @@ class Page:
     def arc(self, cx: float, cy: float, rx: float, ry: float,
             start_deg: float, end_deg: float, fill: Color = None,
             stroke: Color = None, line_width: float = 0.6) -> None:
-        """Circular/elliptical arc from start_deg to end_deg (degrees, CCW in
-        screen space).  Approximation via cubic Bezier segments."""
+        """Круговая/эллиптическая дуга от start_deg до end_deg (градусы, против
+        часовой стрелки в экранном пространстве). Аппроксимация кубическими
+        сегментами Безье."""
         import math
         cy_pdf = self.height - cy
         self.set_line_width(line_width)
@@ -239,7 +240,7 @@ class Page:
         for i in range(segments):
             a0 = start + i * seg
             a1 = a0 + seg
-            # control points for a quarter-ish arc
+            # контрольные точки для примерно четверти дуги
             k = 4 / 3 * math.tan(seg / 4)
             p0 = pt(a0)
             p3 = pt(a1)
@@ -254,12 +255,12 @@ class Page:
             )
         self._paint(fill, stroke, line_width)
 
-    # -- text -----------------------------------------------------------
+    # -- текст ----------------------------------------------------------
     def text(self, x: float, y: float, pdf_font: PDFFont, gids: list[int],
              size: float, color: Color, strike: bool = False,
              underline: bool = False, underline_color: Color = None) -> float:
-        """Draw a text run; ``y`` is the baseline (top-left coordinate).
-        Returns the rendered width in points."""
+        """Рисует фрагмент текста; ``y`` — базовая линия (координата левого верхнего угла).
+        Возвращает отображённую ширину в пунктах."""
         if not gids:
             return 0.0
         hexs = "".join("%04x" % g for g in gids)
@@ -283,7 +284,7 @@ class Page:
         f = pdf_font.font
         return f.descender * size / f.units_per_em
 
-    # -- helpers --------------------------------------------------------
+    # -- вспомогательные методы ----------------------------------------
     def _paint(self, fill: Color, stroke: Color, line_width: float) -> None:
         if fill is not None and stroke is not None:
             self.set_fill(fill)
@@ -303,7 +304,7 @@ class Page:
 
 
 class PDFWriter:
-    """Accumulates pages and fonts, then serializes a PDF file."""
+    """Накапливает страницы и шрифты, затем сериализует PDF-файл."""
 
     def __init__(self, page_width: float = 595.28, page_height: float = 841.89,
                  title: str = "") -> None:
@@ -311,7 +312,7 @@ class PDFWriter:
         self.page_height = page_height
         self.title = title
         self._pages: list[Page] = []
-        self._fonts: dict[str, PDFFont] = {}  # key -> PDFFont
+        self._fonts: dict[str, PDFFont] = {}  # ключ -> PDFFont
         self._font_counter = 0
 
     def register_font(self, font: Font, family: str, weight: str, style: str) -> PDFFont:
@@ -326,7 +327,7 @@ class PDFWriter:
         self._pages.append(page)
         return page
 
-    # -- serialization --------------------------------------------------
+    # -- сериализация ---------------------------------------------------
     def save(self, path) -> None:
         objects: list[bytes] = []
 
@@ -334,12 +335,12 @@ class PDFWriter:
             objects.append(body)
             return len(objects)
 
-        # 1. Font objects.
+        # 1. Объекты шрифтов.
         font_refs: dict[str, int] = {}
         for key, pdf_font in self._fonts.items():
             font_refs[key] = self._build_font_objects(pdf_font, add)
 
-        # 2. Reserve the Pages node, then create pages (they reference it).
+        # 2. Резервируем узел Pages, затем создаём страницы (они на него ссылаются).
         pages_num = add(b"")
         self._pages_node_num = pages_num
         page_refs = [self._build_page_objects(p, font_refs, add) for p in self._pages]
@@ -347,7 +348,7 @@ class PDFWriter:
         objects[pages_num - 1] = b"<< /Type /Pages /Kids [%s] /Count %d >>" % (
             pages_kids, len(page_refs))
 
-        # 3. Catalog and Info.
+        # 3. Каталог и информация.
         catalog_num = add(b"<< /Type /Catalog /Pages %d 0 R >>" % pages_num)
         info_num = add(b"<< /Producer %s /Creator %s /Title %s >>" % (
             _pdf_string("md2pdf").encode(),
@@ -361,7 +362,7 @@ class PDFWriter:
         font = pf.font
         scale = 1000.0 / font.units_per_em
 
-        # FontFile2 stream (the raw sfnt bytes).
+        # Поток FontFile2 (исходные байты sfnt).
         file2_num = add(b"<< /Length1 %d /Length %d >>\nstream\n%s\nendstream" % (
             len(font.raw), len(font.raw), font.raw))
 
@@ -387,11 +388,11 @@ class PDFWriter:
             bbox = [0, -200, 1000, 1000]
 
         ps_name = font.path.stem.replace(" ", "")
-        flags = 32  # non-symbolic
+        flags = 32  # несимвольный
         if font.style == "italic":
-            flags |= 64  # italic
+            flags |= 64  # курсив
         if font.family == "mono":
-            flags |= 1  # fixed pitch
+            flags |= 1  # фиксированный шаг
 
         ascent = round(font.ascender * scale)
         descent = round(font.descender * scale)
@@ -407,7 +408,7 @@ class PDFWriter:
                          _f(italic_angle).encode(),
                          ascent, descent, cap_height, file2_num))
 
-        # /W array from used glyphs.
+        # массив /W из использованных глифов.
         w = self._build_w_array(pf)
         cid_num = add(b"<< /Type /Font /Subtype /CIDFontType2 /BaseFont /%s "
                       b"/CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >> "

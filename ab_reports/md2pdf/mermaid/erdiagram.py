@@ -1,4 +1,4 @@
-"""Entity-relationship diagrams."""
+"""Диаграммы сущность-связь."""
 from __future__ import annotations
 
 import re
@@ -48,7 +48,7 @@ def parse(lines: list[str]) -> dict:
 def layout(model: dict, max_width: float, fonts) -> Diagram:
     entities = dict(model["entities"])
     relations = model["relations"]
-    # auto-create entities referenced by relationships
+    # автоматически создаём сущности, на которые ссылаются связи
     for rel in relations:
         for end in ("src", "dst"):
             if rel[end] not in entities:

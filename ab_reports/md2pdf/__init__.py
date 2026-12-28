@@ -1,7 +1,7 @@
-"""md2pdf — a pure-Python Markdown to PDF converter.
+"""md2pdf — конвертер Markdown в PDF на чистом Python.
 
-Supports tables and Mermaid diagrams, uses no compiled extensions, no
-subprocesses and no network access.
+Поддерживает таблицы и диаграммы Mermaid, не использует компилируемых
+расширений, подпроцессов и сетевого доступа.
 """
 from __future__ import annotations
 

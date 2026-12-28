@@ -1,4 +1,4 @@
-"""Flowchart / graph diagrams."""
+"""Диаграммы блок-схем / графов."""
 from __future__ import annotations
 
 import math
@@ -193,13 +193,13 @@ def layout(model: dict, max_width: float, fonts) -> Diagram:
     class_defs = model["class_defs"]
     class_of = model["class_of"]
 
-    # auto-create nodes referenced by edges
+    # автоматически создаём узлы, на которые ссылаются связи
     for e in edges:
         for end in ("src", "dst"):
             if e[end] not in nodes:
                 nodes[e[end]] = {"id": e[end], "text": e[end], "shape": "round"}
 
-    # node styles + sizes
+    # стили + размеры узлов
     for nid, n in nodes.items():
         style = class_defs.get(class_of.get(nid), {})
         n["fill"] = style.get("fill", NODE_FILL)
@@ -210,9 +210,9 @@ def layout(model: dict, max_width: float, fonts) -> Diagram:
     ranks = _assign_ranks(nodes, edges)
     layers = _order_ranks(nodes, edges, ranks)
 
-    # Nodes are always horizontal boxes (width along x, height along y).
-    # Only their *placement* depends on direction: the primary axis is the
-    # rank axis, the secondary axis stacks nodes within a rank.
+    # Узлы всегда горизонтальные рамки (ширина по x, высота по y).
+    # От направления зависит только их *размещение*: основная ось — это ось
+    # рангов, вторичная ось стекает узлы внутри ранга.
     vertical = direction in ("TB", "TD", "BT")
 
     def prim_ext(n):
@@ -265,7 +265,7 @@ def layout(model: dict, max_width: float, fonts) -> Diagram:
 
     ops = []
 
-    # subgraphs (behind everything)
+    # подграфы (позади всего)
     for sg in model["subgraphs"]:
         if not sg["nodes"]:
             continue
@@ -282,7 +282,7 @@ def layout(model: dict, max_width: float, fonts) -> Diagram:
             ops.append(("text", minx + 4, miny + 3, sg["title"], EDGE_FONT,
                         "sans", "bold", "normal", (60, 60, 60), "left"))
 
-    # edges (under nodes)
+    # связи (под узлами)
     for e in edges:
         if e["src"] not in rects or e["dst"] not in rects:
             continue
@@ -293,7 +293,7 @@ def layout(model: dict, max_width: float, fonts) -> Diagram:
         if e["label"]:
             _emit_label(ops, fonts, (x1 + x2) / 2, (y1 + y2) / 2, e["label"])
 
-    # nodes
+    # узлы
     for nid, n in nodes.items():
         x, y, w, h = rects[nid]
         _emit_node(ops, fonts, n, x, y, w, h)
@@ -430,7 +430,7 @@ def _emit_node(ops, fonts, n, x, y, w, h):
     elif shape == "subroutine":
         ops.append(("round", x, y, w, h, 6, fill, stroke, 1.0))
         ops.append(("round", x + 3, y + 3, w - 6, h - 6, 4, None, stroke, 1.0))
-    else:  # cylinder, asym, etc.
+    else:  # цилиндр, asym и т.д.
         ops.append(("round", x, y, w, h, 6, fill, stroke, 1.0))
 
     lines = wrap_label(fonts, n["text"], NODE_FONT, max(10.0, w - 2 * PAD_X))

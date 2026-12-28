@@ -1,4 +1,4 @@
-"""Class diagrams."""
+"""Диаграммы классов."""
 from __future__ import annotations
 
 import re
@@ -14,7 +14,7 @@ _CLASS_RE = re.compile(r"^class\s+([\w.\-]+)\s*$")
 
 
 def parse(lines: list[str]) -> dict:
-    classes = {}   # name -> list of member lines
+    classes = {}   # имя -> список строк-членов
     relations = []
     cur_class = None
     for raw in lines:
@@ -55,7 +55,7 @@ def layout(model: dict, max_width: float, fonts) -> Diagram:
     if not classes:
         return Diagram(0, 0, [])
 
-    # compute box sizes
+    # вычисляем размеры рамок
     boxes = {}
     for name, members in classes.items():
         lines = [name]
@@ -64,7 +64,7 @@ def layout(model: dict, max_width: float, fonts) -> Diagram:
         h = len(lines) * EDGE_FONT * LINE_HEIGHT + 12
         boxes[name] = {"w": w, "h": h, "lines": lines}
 
-    # grid placement
+    # размещение по сетке
     gap = 40.0
     pos = {}
     cx_cur = 0.0
@@ -83,7 +83,7 @@ def layout(model: dict, max_width: float, fonts) -> Diagram:
 
     ops = []
 
-    # relations (under boxes)
+    # связи (под рамками)
     for rel in relations:
         s, d = rel["src"], rel["dst"]
         if s not in boxes or d not in boxes:
@@ -98,7 +98,7 @@ def layout(model: dict, max_width: float, fonts) -> Diagram:
         if rel["label"]:
             _label(ops, fonts, (x1 + x2) / 2, (y1 + y2) / 2, rel["label"])
 
-    # boxes
+    # рамки
     for name, b in boxes.items():
         x, y = pos[name]
         ops.append(("rect", x, y, b["w"], b["h"], (240, 244, 248),

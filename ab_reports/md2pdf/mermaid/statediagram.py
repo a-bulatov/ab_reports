@@ -1,4 +1,4 @@
-"""State diagrams (built on top of the flowchart layout)."""
+"""Диаграммы состояний (построены на основе компоновки блок-схем)."""
 from __future__ import annotations
 
 import re

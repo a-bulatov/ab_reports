@@ -1,12 +1,13 @@
-"""Pure-Python font handling.
+"""Работа со шрифтами на чистом Python.
 
-Loads bundled TrueType fonts with ``fontTools`` (pure Python, no C extensions)
-and exposes the metrics the layout engine needs: glyph ids, advance widths,
-and vertical metrics.
+Загружает встроенные TrueType-шрифты с помощью ``fontTools`` (чистый Python, без
+C-расширений) и предоставляет метрики, нужные движку компоновки: идентификаторы
+глифов, ширины продвижения и вертикальные метрики.
 
-The bundled fonts are the Liberation family (Sans + Mono), redistributed under
-the SIL Open Font License 1.1 (see ``fonts/LICENSE.txt``).  They cover Latin,
-Cyrillic and Greek, so the converter renders non-ASCII text out of the box.
+Встроенные шрифты — семейство Liberation (Sans + Mono), распространяемое по
+лицензии SIL Open Font License 1.1 (см. ``fonts/LICENSE.txt``). Они покрывают
+латиницу, кириллицу и греческий алфавит, поэтому конвертер отображает
+не-ASCII-текст «из коробки».
 """
 from __future__ import annotations
 
@@ -17,7 +18,7 @@ from fontTools.ttLib import TTFont
 
 FONT_DIR = Path(__file__).resolve().parent / "fonts"
 
-# family -> (weight, style) -> file name
+# семейство -> (начертание, стиль) -> имя файла
 _FAMILY_FILES: dict[str, dict[tuple[str, str], str]] = {
     "sans": {
         ("normal", "normal"): "LiberationSans-Regular.ttf",
@@ -33,12 +34,12 @@ _FAMILY_FILES: dict[str, dict[tuple[str, str], str]] = {
     },
 }
 
-# "serif" is not bundled; it transparently falls back to "sans".
+# "serif" не встроен; он прозрачно заменяется на "sans".
 
 
 @dataclass
 class Font:
-    """A loaded TrueType font with precomputed metrics."""
+    """Загруженный TrueType-шрифт с заранее вычисленными метриками."""
 
     family: str
     weight: str
@@ -49,14 +50,14 @@ class Font:
     ascender: int
     descender: int
     line_gap: int
-    cmap: dict[int, int]      # unicode code point -> glyph id
-    reverse: dict[int, int]   # glyph id -> code point (best effort)
-    advances: dict[int, int]  # glyph id -> advance width in font units
+    cmap: dict[int, int]      # кодовая точка Unicode -> идентификатор глифа
+    reverse: dict[int, int]   # идентификатор глифа -> кодовая точка (по возможности)
+    advances: dict[int, int]  # идентификатор глифа -> ширина продвижения в единицах шрифта
     notdef: int = 0
 
-    # -- metrics ---------------------------------------------------------
+    # -- метрики ---------------------------------------------------------
     def width(self, text: str, size: float) -> float:
-        """Width in points of ``text`` rendered at ``size`` pt."""
+        """Ширина ``text`` в пунктах при отображении шрифтом ``size`` pt."""
         scale = size / self.units_per_em
         total = 0
         for ch in text:
@@ -67,14 +68,14 @@ class Font:
         return self.advances.get(gid, 0) * (size / self.units_per_em)
 
     def line_height(self) -> float:
-        """Natural line height as a multiple of the em (i.e. of font size)."""
+        """Естественная высота строки как кратное em (т.е. размера шрифта)."""
         return (self.ascender - self.descender + self.line_gap) / self.units_per_em
 
 
 class FontManager:
-    """Resolves logical (family, weight, style) triples to :class:`Font`.
+    """Преобразует логические тройки (семейство, начертание, стиль) в :class:`Font`.
 
-    Fonts are loaded lazily and cached.  ``serif`` falls back to ``sans``.
+    Шрифты загружаются лениво и кешируются. ``serif`` заменяется на ``sans``.
     """
 
     def __init__(self) -> None:
@@ -96,7 +97,7 @@ class FontManager:
         try:
             name = _FAMILY_FILES[family][(weight, style)]
         except KeyError:
-            # Any missing variant falls back to regular of the same family.
+            # Любой отсутствующий вариант заменяется обычным начертанием того же семейства.
             name = _FAMILY_FILES[family][("normal", "normal")]
         path = FONT_DIR / name
         raw = path.read_bytes()
@@ -106,7 +107,7 @@ class FontManager:
         hhea = tt["hhea"]
         best = tt.getBestCmap() or {}
 
-        # code point -> glyph id
+        # кодовая точка -> идентификатор глифа
         cmap: dict[int, int] = {}
         reverse: dict[int, int] = {}
         for cp, glyph_name in best.items():

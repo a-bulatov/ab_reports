@@ -1,18 +1,18 @@
-"""Pure-Python Mermaid rendering.
+"""Отрисовка Mermaid на чистом Python.
 
-Parses a subset of Mermaid diagrams and renders them as vector graphics in the
-PDF.  Supported diagram types:
+Разбирает подмножество диаграмм Mermaid и отображает их как векторную графику
+в PDF. Поддерживаемые типы диаграмм:
 
-* ``flowchart`` / ``graph`` (TB, TD, BT, LR, RL) — nodes, edges, subgraphs
-* ``sequenceDiagram`` — participants, messages, notes, activations
-* ``classDiagram`` — classes and relationships
-* ``stateDiagram-v2`` — states and transitions
-* ``pie`` — pie charts with a legend
-* ``gantt`` — timelines with sections and tasks
-* ``erDiagram`` — entities and relationships
+* ``flowchart`` / ``graph`` (TB, TD, BT, LR, RL) — узлы, связи, подграфы
+* ``sequenceDiagram`` — участники, сообщения, заметки, активации
+* ``classDiagram`` — классы и связи
+* ``stateDiagram-v2`` — состояния и переходы
+* ``pie`` — круговые диаграммы с легендой
+* ``gantt`` — временные шкалы с секциями и задачами
+* ``erDiagram`` — сущности и связи
 
-No JavaScript, no subprocess, no network: diagrams are parsed and laid out in
-pure Python and drawn directly into the PDF.
+Без JavaScript, без подпроцессов, без сети: диаграммы разбираются и компонуются
+на чистом Python и рисуются напрямую в PDF.
 """
 from __future__ import annotations
 
@@ -21,7 +21,7 @@ from dataclasses import dataclass, field
 
 from ..css import parse_color
 
-# ---- palette ---------------------------------------------------------------
+# ---- палитра ---------------------------------------------------------------
 NODE_FILL = (236, 244, 255)
 NODE_STROKE = (52, 110, 170)
 TEXT_COLOR = (30, 30, 30)
@@ -102,7 +102,7 @@ def _detect(lines: list[str]) -> str:
     raise ValueError("Unknown diagram type")
 
 
-# ---- text helpers ----------------------------------------------------------
+# ---- вспомогательные методы текста ------------------------------------------
 def split_label(text: str) -> list[str]:
     text = text.replace("<br/>", "\n").replace("<br>", "\n")
     return [ln for ln in text.split("\n")]
@@ -114,7 +114,7 @@ def measure(fonts, text: str, size: float, family="sans",
 
 
 def wrap_label(fonts, text: str, size: float, max_width: float) -> list[str]:
-    """Word-wrap a label to ``max_width``, breaking long words."""
+    """Переносит подпись по словам до ``max_width``, разбивая длинные слова."""
     out: list[str] = []
     for raw in split_label(text):
         if raw == "":
@@ -129,7 +129,7 @@ def wrap_label(fonts, text: str, size: float, max_width: float) -> list[str]:
                 line = word
             else:
                 line = candidate
-        # break words longer than the width
+        # разбиваем слова длиннее доступной ширины
         if font.width(line, size) > max_width:
             cur = ""
             for ch in line:
@@ -151,7 +151,7 @@ def label_size(fonts, text: str, size: float, max_width: float) -> tuple[float, 
     return w, h
 
 
-# ---- draw operations -------------------------------------------------------
+# ---- операции отрисовки -----------------------------------------------------
 def draw_ops(renderer, ops: list, ox: float, oy: float, scale: float = 1.0) -> None:
     import math
     page = renderer.page
@@ -234,7 +234,7 @@ def _draw_arrow(page, x1, y1, x2, y2, stroke, lw, dash, open_head, both, scale=1
     half = 3.4 * scale
 
     if both:
-        # shaft between two heads
+        # стержень между двумя наконечниками
         s1x, s1y = x1 + ux * head, y1 + uy * head
         s2x, s2y = x2 - ux * head, y2 - uy * head
         page.line(s1x, s1y, s2x, s2y, stroke=stroke, line_width=lw, dash=dash)
